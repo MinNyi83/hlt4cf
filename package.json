@@ -1,0 +1,36 @@
+{
+  "name": "real-estate-listing-cloudflare",
+  "version": "1.0.0",
+  "description": "Real Estate Listing Management System with Cloudflare D1 and Workers",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create real-estate-db",
+    "db:migrate": "wrangler d1 migrations apply real-estate-db",
+    "db:local": "wrangler d1 execute real-estate-db --local --file=./schema.sql",
+    "db:remote": "echo Y | wrangler d1 execute real-estate-db --remote --file=./schema.sql"
+  },
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "d1",
+    "real-estate"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240117.0",
+    "typescript": "^5.3.3",
+    "wrangler": "^4.47.0"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.2.1",
+    "hono": "^4.0.0",
+    "xlsx": "^0.18.5",
+    "zod": "^3.22.4"
+  },
+  "peerDependencies": {
+    "@hono/node-server": "^1.0.0"
+  }
+}

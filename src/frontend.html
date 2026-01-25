@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real Estate Listing Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    // Enable Tailwind's class-based dark mode
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
+  <link rel="stylesheet" href="frontend.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200">
+  <div class="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+      <div class="flex items-center gap-3">
+        <div onclick="showLogoUploadModal()" class="cursor-pointer hover:opacity-80 transition-opacity" title="Click to change logo">
+          <img id="app-logo" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iOCIgZmlsbD0iIzRmNDZlNSIvPgo8cGF0aCBkPSJNMjAgMTBDMTguOSAxMCAxOCAxMC45IDE4IDEyVjIwQzE4IDIxLjEgMTguOSAyMiAyMCAyMkMyMS4xIDIyIDIyIDIxLjEgMjIgMjBWMTJDMjIgMTAuOSAyMS4xIDEwIDIwIDEwWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwIDIwQzguOSAyMCA4IDIwLjkgOCAyMlYzMkM4IDMzLjEgOC45IDM0IDEwIDM0SDMwQzMxLjEgMzQgMzIgMzMuMSAzMiAzMlYyMkMzMiAyMC45IDMxLjEgMjAgMzAgMjBIMTBaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K" alt="App Logo" class="w-10 h-10 rounded">
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold cursor-pointer hover:opacity-80 transition-opacity" onclick="showLogoUploadModal()" title="Click to change logo">🏠 Real Estate Listing Management</h1>
+      </div>
+      <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+        <button onclick="showLoginForm()" id="login-btn" class="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm sm:text-base">🔐 Login</button>
+        <button onclick="toggleDarkMode()" id="dark-mode-btn" class="px-3 sm:px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800 dark:bg-gray-600 dark:hover:bg-gray-700 text-sm sm:text-base">
+          <span id="dark-mode-icon">🌙</span> Dark Mode
+        </button>
+        <button onclick="showSuggestionForm()" id="suggest-btn" class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm sm:text-base">💡 Suggest</button>
+        <button onclick="exportToExcel()" class="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm sm:text-base">Export Excel</button>
+        <button onclick="showSection('activity-logs')" class="px-3 sm:px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800 dark:bg-gray-600 dark:hover:bg-gray-700 text-sm sm:text-base">Activity Logs</button>
+        <button onclick="logout()" id="logout-btn" class="px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm sm:text-base hidden">Logout</button>
+      </div>
+    </div>
+    
+    <!-- Navigation -->
+    <nav class="mb-4 sm:mb-6">
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <button onclick="showSection('dashboard')" class="px-2 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-xs sm:text-sm sm:px-3 sm:py-2 sm:text-base">Dashboard</button>
+        <button onclick="showSection('properties')" class="px-2 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 text-xs sm:text-sm sm:px-3 sm:py-2 sm:text-base">Properties</button>
+        <button onclick="showSection('agents')" class="px-2 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-xs sm:text-sm sm:px-3 sm:py-2 sm:text-base">Agents</button>
+        <button onclick="showSection('users')" id="users-nav-btn" class="px-2 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 text-xs sm:text-sm sm:px-3 sm:py-2 sm:text-base hidden">Users</button>
+        <button onclick="showAddProperty()" class="px-2 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 text-xs sm:text-sm sm:px-3 sm:py-2 sm:text-base col-span-2 sm:col-span-1">Add Property</button>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+      <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+        <h2 class="text-2xl font-bold mb-4">Login</h2>
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block mb-2 text-sm font-medium">Email</label>
+            <input type="email" id="login-email" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="your@email.com">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Password</label>
+            <input type="password" id="login-password" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="Enter password">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">Login</button>
+            <button type="button" onclick="closeLoginForm()" class="flex-1 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Cancel</button>
+          </div>
+        </form>
+        <div class="mt-4 text-sm text-gray-600 dark:text-gray-400">
+          <p>Demo Credentials:</p>
+          <p>Email: admin@example.com</p>
+          <p>Password: admin123</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Agent Modal -->
+    <div id="add-agent-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+      <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+        <h2 class="text-2xl font-bold mb-4">Add Agent</h2>
+        <form id="agent-form" class="space-y-4">
+          <div>
+            <label class="block mb-2 text-sm font-medium">Name</label>
+            <input type="text" id="agent-name" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="Agent Name">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Phone</label>
+            <input type="text" id="agent-phone" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="09xxxxxxxx">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Email (optional)</label>
+            <input type="email" id="agent-email" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="agent@example.com">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Commission %</label>
+            <input type="number" id="agent-commission" min="0" max="100" step="0.1" value="0" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">Add Agent</button>
+            <button type="button" onclick="closeAddAgentForm()" class="flex-1 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Suggestion Modal -->
+    <div id="suggestion-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+      <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-lg w-full mx-4">
+        <h2 class="text-2xl font-bold mb-4">Send a Suggestion</h2>
+        <form id="suggestion-form" class="space-y-4">
+          <div>
+            <label class="block mb-2 text-sm font-medium">Name (optional)</label>
+            <input type="text" id="suggest-name" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="Your name">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Email (optional)</label>
+            <input type="email" id="suggest-email" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="you@example.com">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Suggestion</label>
+            <textarea id="suggest-message" required rows="5" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="Describe your suggestion..."></textarea>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">Send</button>
+            <button type="button" onclick="closeSuggestionForm()" class="flex-1 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboard" class="section">
+      <h2 class="text-xl sm:text-2xl font-bold mb-4">Dashboard</h2>
+      <div id="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
+        <div class="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-lg shadow">
+          <div class="text-gray-600 dark:text-gray-400 text-xs sm:text-sm">Total Properties</div>
+          <div id="stat-total" class="text-xl sm:text-2xl font-bold">-</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-lg shadow">
+          <div class="text-gray-600 dark:text-gray-400 text-xs sm:text-sm">Active</div>
+          <div id="stat-active" class="text-xl sm:text-2xl font-bold">-</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-lg shadow">
+          <div class="text-gray-600 dark:text-gray-400 text-xs sm:text-sm">Total Agents</div>
+          <div id="stat-agents" class="text-xl sm:text-2xl font-bold">-</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-lg shadow">
+          <div class="text-gray-600 dark:text-gray-400 text-xs sm:text-sm">Total Value</div>
+          <div id="stat-value" class="text-lg sm:text-2xl font-bold">-</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4">
+        <div class="bg-white dark:bg-gray-800 p-2 sm:p-3 rounded-lg shadow">
+          <h3 class="font-bold mb-1 text-xs sm:text-sm">Properties by Type</h3>
+          <canvas id="typeChart" height="120"></canvas>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-2 sm:p-3 rounded-lg shadow">
+          <h3 class="font-bold mb-1 text-xs sm:text-sm">Properties by Status</h3>
+          <canvas id="statusChart" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Properties Section -->
+    <div id="properties" class="section hidden">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <h2 class="text-xl sm:text-2xl font-bold">Properties</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="showAddProperty()" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Add Property</button>
+        </div>
+      </div>
+      
+      <!-- Advanced Filters -->
+      <div class="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-lg shadow mb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-4 mb-4">
+          <input type="text" id="search" placeholder="Search title, location..." class="border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" onkeypress="if(event.key==='Enter') loadProperties(1)">
+          <input type="number" id="min-price" placeholder="Min Price (M MMK)" class="border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+          <input type="number" id="max-price" placeholder="Max Price (M MMK)" class="border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+          <select id="filter-type" class="border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+            <option value="">All Types</option>
+            <option value="House">House</option>
+            <option value="Apartment">Apartment</option>
+            <option value="Land">Land</option>
+            <option value="Shop">Shop</option>
+          </select>
+          <select id="filter-status" class="border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+            <option value="">All Status</option>
+            <option value="For Sale">For Sale</option>
+            <option value="For Rent">For Rent</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+          <select id="filter-listing-status" class="border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+            <option value="">All Listing Status</option>
+            <option value="Active">Active</option>
+            <option value="Under Contract">Under Contract</option>
+            <option value="Closed">Closed</option>
+          </select>
+          <input type="number" id="filter-ward" placeholder="Ward Number" class="border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+          <button onclick="loadProperties(1)" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 text-sm sm:text-base">Filter</button>
+          <button onclick="clearFilters()" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 text-sm sm:text-base">Clear</button>
+        </div>
+      </div>
+
+      <div id="loading" class="hidden text-center py-8">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+        <p class="mt-2">Loading...</p>
+      </div>
+
+      <div id="properties-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4">
+        <!-- Properties will be loaded here -->
+      </div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="flex justify-center items-center gap-2 mt-4 flex-wrap">
+        <!-- Pagination controls -->
+      </div>
+    </div>
+
+    <!-- Property Detail Section -->
+    <div id="property-detail" class="section hidden">
+      <button onclick="showSection('properties')" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600">← Back</button>
+      <div id="property-detail-content" class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow">
+        <!-- Property details will be loaded here -->
+      </div>
+    </div>
+
+    <!-- Edit Property Section -->
+    <div id="edit-property" class="section hidden">
+      <h2 class="text-xl sm:text-2xl font-bold mb-4">Edit Property</h2>
+      <button onclick="showSection('properties')" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600">← Back</button>
+      <form id="edit-property-form" class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow max-w-2xl">
+        <!-- Form will be populated dynamically -->
+      </form>
+    </div>
+
+    <!-- Add Property Section -->
+    <div id="add-property" class="section hidden">
+      <h2 class="text-xl sm:text-2xl font-bold mb-4">Add New Property</h2>
+      <button onclick="showSection('properties')" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600">← Back</button>
+      <form id="property-form" class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow max-w-2xl">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Title *</label>
+            <input type="text" id="prop-title" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="Property Title">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Price (M MMK) *</label>
+            <input type="number" id="prop-price" required step="0.1" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="500">
+            <small class="text-xs text-gray-500">Enter in millions (e.g., 500 for 500M MMK)</small>
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Ward *</label>
+            <input type="number" id="prop-ward" required min="1" max="100" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="1">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Location *</label>
+            <input type="text" id="prop-location" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="City, Township">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Type *</label>
+            <select id="prop-type" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+              <option value="">Select Type</option>
+              <option value="House">House</option>
+              <option value="Apartment">Apartment</option>
+              <option value="Land">Land</option>
+              <option value="Shop">Shop</option>
+            </select>
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Status *</label>
+            <select id="prop-status" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+              <option value="">Select Status</option>
+              <option value="For Sale">For Sale</option>
+              <option value="For Rent">For Rent</option>
+            </select>
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Listing Status</label>
+            <select id="prop-listing-status" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+              <option value="Active">Active</option>
+              <option value="Under Contract">Under Contract</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Bedrooms</label>
+            <input type="number" id="prop-bedrooms" min="0" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="0">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Bathrooms</label>
+            <input type="number" id="prop-bathrooms" min="0" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="0">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Area (sq ft)</label>
+            <input type="number" id="prop-area" min="0" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="0">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm sm:text-base">Phone *</label>
+            <input type="text" id="prop-phone" required pattern="[0-9]{10,11}" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="09xxxxxxxx">
+          </div>
+        </div>
+        <div class="mt-4">
+          <label class="block mb-2 text-sm sm:text-base">Description</label>
+          <textarea id="prop-description" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" rows="4" placeholder="Property description..."></textarea>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button type="submit" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 text-sm sm:text-base">💾 Add Property</button>
+          <button type="button" onclick="showSection('properties')" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 text-sm sm:text-base">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Agents Section -->
+    <div id="agents" class="section hidden">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <h2 class="text-xl sm:text-2xl font-bold">Agents</h2>
+        <button onclick="showAddAgentForm()" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">Add Agent</button>
+      </div>
+      
+      <div id="loading-agents" class="hidden text-center py-8">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+        <p class="mt-2">Loading agents...</p>
+      </div>
+
+      <div id="agents-list" class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow overflow-x-auto">
+        <!-- Agents will be loaded here -->
+      </div>
+    </div>
+
+    <!-- Users Management Section -->
+    <div id="users" class="section hidden">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <h2 class="text-xl sm:text-2xl font-bold">User Management</h2>
+        <button onclick="showAddUserForm()" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Add User</button>
+      </div>
+      
+      <div id="loading-users" class="hidden text-center py-8">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+        <p class="mt-2">Loading users...</p>
+      </div>
+
+      <div id="users-list" class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow overflow-x-auto">
+        <!-- Users will be loaded here -->
+      </div>
+    </div>
+
+    <!-- Activity Logs Section -->
+    <div id="activity-logs" class="section hidden">
+      <h2 class="text-xl sm:text-2xl font-bold mb-4">Activity Logs</h2>
+      <button onclick="showSection('dashboard')" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600">← Back</button>
+      <div id="activity-logs-list" class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow overflow-x-auto">
+        <!-- Activity logs will be loaded here -->
+      </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="add-user-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+      <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+        <h2 class="text-2xl font-bold mb-4">Add User</h2>
+        <form id="user-form" class="space-y-4">
+          <div>
+            <label class="block mb-2 text-sm font-medium">Name *</label>
+            <input type="text" id="user-name" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="User Name">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Email *</label>
+            <input type="email" id="user-email" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="user@example.com">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Password *</label>
+            <input type="password" id="user-password" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600" placeholder="Enter password">
+          </div>
+          <div>
+            <label class="block mb-2 text-sm font-medium">Role *</label>
+            <select id="user-role" required class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+              <option value="">Select Role</option>
+              <option value="admin">Admin</option>
+              <option value="agent">Agent</option>
+              <option value="user">User</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">Add User</button>
+            <button type="button" onclick="closeAddUserForm()" class="flex-1 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Logo Upload Modal -->
+    <div id="logo-upload-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+      <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+        <h2 class="text-2xl font-bold mb-4">Change Logo</h2>
+        <div class="space-y-4">
+          <div>
+            <label class="block mb-2 text-sm font-medium">Upload New Logo</label>
+            <input type="file" id="logo-file" accept="image/*" class="w-full border p-2 rounded-lg text-sm sm:text-base dark:bg-gray-700 dark:border-gray-600">
+            <p class="text-xs text-gray-500 mt-1">Supported formats: JPG, PNG, GIF. Max size: 2MB.</p>
+          </div>
+          <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">
+            <div id="logo-preview" class="mb-2">
+              <img id="preview-image" src="" alt="Preview" class="w-20 h-20 mx-auto rounded hidden">
+            </div>
+            <p class="text-sm text-gray-500">Preview will appear here</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="uploadLogo()" class="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">Upload</button>
+            <button onclick="resetLogo()" class="flex-1 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Reset to Default</button>
+            <button onclick="closeLogoUploadModal()" class="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="frontend.js"></script>
+</body>
+</html>

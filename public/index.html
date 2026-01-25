@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="my">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Estate Listing Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      * { font-family: 'Noto Sans Myanmar', 'Pyidaungsu', 'Myanmar3', system-ui, -apple-system, sans-serif; }
+      .myanmar-font { font-family: 'Noto Sans Myanmar', 'Pyidaungsu', 'Myanmar3', sans-serif; }
+      .dark-mode { background-color: #1f2937; color: #f9fafb; }
+      .dark-mode .bg-white { background-color: #374151; color: #f9fafb; }
+      .dark-mode .bg-gray-50 { background-color: #111827; }
+      .dark-mode .text-gray-600 { color: #d1d5db; }
+      .dark-mode .text-gray-500 { color: #9ca3af; }
+      .dark-mode .border { border-color: #4b5563; }
+      .dark-mode input, .dark-mode select, .dark-mode textarea { background-color: #374151; color: #f9fafb; border-color: #4b5563; }
+      .loading { opacity: 0.6; pointer-events: none; }
+      .toast { position: fixed; top: 20px; right: 20px; padding: 16px 24px; border-radius: 8px; color: white; z-index: 1000; animation: slideIn 0.3s ease; max-width: 90%; }
+      @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+      .toast.success { background: #10b981; }
+      .toast.error { background: #ef4444; }
+      .toast.info { background: #3b82f6; }
+      @media (max-width: 768px) { .toast { right: 10px; left: 10px; max-width: calc(100% - 20px); } }
+    </style>
+  </head>
+  <body class="bg-gray-50 transition-colors duration-200">
+    <div class="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-8 gap-4">
+        <h1 class="text-2xl sm:text-3xl font-bold myanmar-font">🏠 Real Estate Listing Management</h1>
+        <div class="flex flex-wrap gap-2 w-full sm:w-auto items-center">
+          <img id="logo" src="" alt="Logo" style="height:32px;width:auto;display:none;margin-right:6px;border-radius:6px;" />
+          <button data-action="change-logo" class="px-2 py-1 bg-white border rounded text-sm">Change Logo</button>
+          <button data-action="toggle-dark" id="dark-mode-btn" class="px-3 sm:px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 text-sm sm:text-base"><span id="dark-mode-icon">🌙</span> Dark Mode</button>
+          <button data-action="export" class="px-3 sm:px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm sm:text-base">Export Excel</button>
+          <button data-section="activity-logs" class="px-3 sm:px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 text-sm sm:text-base">Activity Logs</button>
+        </div>
+      </div>
+      <nav class="mb-4 sm:mb-6 flex flex-wrap gap-2">
+        <button data-section="dashboard" class="px-3 sm:px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 text-sm sm:text-base flex-1 sm:flex-none">Dashboard</button>
+        <button data-section="properties" class="px-3 sm:px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 text-sm sm:text-base flex-1 sm:flex-none">Properties</button>
+        <button data-section="agents" class="px-3 sm:px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600 text-sm sm:text-base flex-1 sm:flex-none">Agents</button>
+        <button data-section="users" class="px-3 sm:px-4 py-2 bg-indigo-500 text-white rounded hover:bg-indigo-600 text-sm sm:text-base flex-1 sm:flex-none">Users</button>
+        <button data-action="add-property" class="px-3 sm:px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 text-sm sm:text-base flex-1 sm:flex-none">Add Property</button>
+      </nav>
+      <div id="toast" class="toast hidden"></div>
+      <div id="dashboard" class="section">
+        <h2 class="text-xl sm:text-2xl font-bold mb-4">Dashboard</h2>
+        <div id="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
+          <div class="bg-white p-3 sm:p-4 rounded shadow"><div class="text-gray-600 text-xs sm:text-sm">Total Properties</div><div id="stat-total" class="text-xl sm:text-2xl font-bold">-</div></div>
+          <div class="bg-white p-3 sm:p-4 rounded shadow"><div class="text-gray-600 text-xs sm:text-sm">Active</div><div id="stat-active" class="text-xl sm:text-2xl font-bold">-</div></div>
+          <div class="bg-white p-3 sm:p-4 rounded shadow"><div class="text-gray-600 text-xs sm:text-sm">Total Agents</div><div id="stat-agents" class="text-xl sm:text-2xl font-bold">-</div></div>
+          <div class="bg-white p-3 sm:p-4 rounded shadow"><div class="text-gray-600 text-xs sm:text-sm">Total Value</div><div id="stat-value" class="text-lg sm:text-2xl font-bold">-</div></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded shadow"><h3 class="font-bold mb-4">Properties by Type</h3><canvas id="typeChart"></canvas></div>
+          <div class="bg-white p-4 rounded shadow"><h3 class="font-bold mb-4">Properties by Status</h3><canvas id="statusChart"></canvas></div>
+        </div>
+      </div>
+      <div id="properties" class="section hidden">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+          <h2 class="text-xl sm:text-2xl font-bold">Properties</h2>
+          <div class="flex flex-wrap gap-2"><button data-action="add-property" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Add Property</button></div>
+        </div>
+        <div class="bg-white p-3 sm:p-4 rounded shadow mb-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-4 mb-4">
+            <input type="text" id="search" placeholder="Search title, location..." class="border p-2 rounded text-sm sm:text-base myanmar-font">
+            <input type="number" id="min-price" placeholder="Min Price (M MMK)" class="border p-2 rounded text-sm sm:text-base">
+            <input type="number" id="max-price" placeholder="Max Price (M MMK)" class="border p-2 rounded text-sm sm:text-base">
+            <select id="filter-type" class="border p-2 rounded text-sm sm:text-base"><option value="">All Types</option><option value="House">House</option><option value="Apartment">Apartment</option><option value="Land">Land</option><option value="Shop">Shop</option></select>
+            <select id="filter-status" class="border p-2 rounded text-sm sm:text-base"><option value="">All Status</option><option value="For Sale">For Sale</option><option value="For Rent">For Rent</option></select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+            <select id="filter-listing-status" class="border p-2 rounded text-sm sm:text-base"><option value="">All Listing Status</option><option value="Active">Active</option><option value="Under Contract">Under Contract</option><option value="Closed">Closed</option></select>
+            <input type="number" id="filter-ward" placeholder="Ward Number" class="border p-2 rounded text-sm sm:text-base">
+            <button data-action="filter" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm sm:text-base">Filter</button>
+            <button data-action="clear-filters" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 text-sm sm:text-base">Clear</button>
+          </div>
+        </div>
+        <div id="loading" class="hidden text-center py-8"><div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div><p class="mt-2">Loading...</p></div>
+        <div id="properties-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4"></div>
+        <div id="pagination" class="flex justify-center items-center gap-2 mt-4 flex-wrap"></div>
+      </div>
+      <div id="property-detail" class="section hidden">
+        <button data-section="properties" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">← Back</button>
+        <div id="property-detail-content" class="bg-white p-4 sm:p-6 rounded shadow"></div>
+      </div>
+      <div id="edit-property" class="section hidden">
+        <h2 class="text-xl sm:text-2xl font-bold mb-4">Edit Property</h2>
+        <button data-section="properties" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">← Back</button>
+        <form id="edit-property-form" class="bg-white p-4 sm:p-6 rounded shadow max-w-2xl"></form>
+      </div>
+      <div id="agents" class="section hidden">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+          <h2 class="text-xl sm:text-2xl font-bold">Agents</h2>
+          <button data-action="add-agent" class="w-full sm:w-auto px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600">Add Agent</button>
+        </div>
+        <div id="agents-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"></div>
+      </div>
+      <div id="add-property" class="section hidden">
+        <h2 class="text-xl sm:text-2xl font-bold mb-4">Add Property</h2>
+        <button data-section="properties" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">← Back</button>
+        <form id="property-form" class="bg-white p-4 sm:p-6 rounded shadow max-w-2xl">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Location * <span class="text-xs text-gray-500">(Myanmar/English)</span></label>
+              <input type="text" id="prop-location" required class="w-full border p-2 rounded text-sm sm:text-base myanmar-font" placeholder="ရန်ကုန်">
+            </div>
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Type *</label>
+              <select id="prop-type" required class="w-full border p-2 rounded text-sm sm:text-base"><option value="House">House</option><option value="Apartment">Apartment</option><option value="Land">Land</option><option value="Shop">Shop</option></select>
+            </div>
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Status *</label>
+              <select id="prop-status" required class="w-full border p-2 rounded text-sm sm:text-base"><option value="For Sale">For Sale</option><option value="For Rent">For Rent</option></select>
+            </div>
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Listing Status</label>
+              <select id="prop-listing-status" class="w-full border p-2 rounded text-sm sm:text-base"><option value="Active">Active</option><option value="Under Contract">Under Contract</option><option value="Closed">Closed</option></select>
+            </div>
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Bedrooms</label>
+              <input type="number" id="prop-bedrooms" min="0" class="w-full border p-2 rounded text-sm sm:text-base">
+            </div>
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Bathrooms</label>
+              <input type="number" id="prop-bathrooms" min="0" class="w-full border p-2 rounded text-sm sm:text-base">
+            </div>
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Area (sq ft)</label>
+              <input type="number" id="prop-area" min="0" class="w-full border p-2 rounded text-sm sm:text-base">
+            </div>
+            <div>
+              <label class="block mb-2 text-sm sm:text-base">Phone *</label>
+              <input type="text" id="prop-phone" required pattern="[0-9]{10,11}" class="w-full border p-2 rounded text-sm sm:text-base">
+            </div>
+          </div>
+          <div class="mt-4">
+            <label class="block mb-2 text-sm sm:text-base">Description <span class="text-xs text-gray-500">(Myanmar/English)</span></label>
+            <textarea id="prop-description" class="w-full border p-2 rounded text-sm sm:text-base myanmar-font" rows="4" placeholder="အိမ်ရာအကြောင်းအရာ"></textarea>
+          </div>
+          <button type="submit" class="mt-4 bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-600 text-sm sm:text-base">Add Property</button>
+        </form>
+      </div>
+      <div id="activity-logs" class="section hidden">
+        <h2 class="text-xl sm:text-2xl font-bold mb-4">Activity Logs</h2>
+        <button data-section="dashboard" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">← Back</button>
+        <div id="activity-logs-list" class="bg-white p-4 rounded shadow overflow-x-auto"></div>
+      </div>
+      <div id="users" class="section hidden">
+        <h2 class="text-xl sm:text-2xl font-bold mb-4">User Management</h2>
+        <button data-section="dashboard" class="mb-4 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">← Back</button>
+        <div class="bg-white p-4 rounded shadow"><p class="text-sm">User management UI is coming soon. For now you can create users via the API endpoints (<code>/api/auth/register</code>) and assign roles in the database. I can add a full user list and role-change UI next.</p></div>
+      </div>
+    </div>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

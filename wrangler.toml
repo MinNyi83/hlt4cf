@@ -1,0 +1,15 @@
+name = "real-estate-listing"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "real-estate-db"
+database_id = "08f42cb8-96a7-4792-84dd-2c21024bb42a"
+
+[env.production]
+name = "real-estate-listing-production"
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "real-estate-db"
+database_id = "08f42cb8-96a7-4792-84dd-2c21024bb42a"
